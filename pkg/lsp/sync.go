@@ -341,7 +341,8 @@ func (s *server) covered(path string) bool {
 // have (a profile in the user's directory, the driver's configuration, a
 // baseline somewhere else).
 type watch struct {
-	registered bool
+	registered bool // the client has a registration, with id
+	asked      bool // it was asked for have, and took it or refused
 	id         int
 	have, want []string
 	busy       bool
@@ -363,7 +364,7 @@ func (s *server) rewatch() {
 	}
 	slices.Sort(want)
 	w := &s.watch
-	if w.want = want; w.busy || (w.registered && slices.Equal(w.have, want)) {
+	if w.want = want; w.busy || (w.asked && slices.Equal(w.have, want)) {
 		return
 	}
 	w.busy = true
@@ -372,7 +373,7 @@ func (s *server) rewatch() {
 		for {
 			s.mu.Lock()
 			want, was := w.want, w.id
-			if w.registered && slices.Equal(w.have, want) {
+			if w.asked && slices.Equal(w.have, want) {
 				w.busy = false
 				s.mu.Unlock()
 				return
@@ -406,13 +407,12 @@ func (s *server) rewatch() {
 			s.mu.Lock()
 			if err != nil {
 				// Without watchers the server still has the buffers
-				// right; what changes on disk it does not see.
+				// right; what changes on disk it does not see. The same
+				// is not asked for again: this runs after every lint,
+				// and a client may have walked the whole lib to refuse.
 				s.log.Warn("file watchers not registered", "err", err)
-				w.busy = false
-				s.mu.Unlock()
-				return
 			}
-			w.registered, w.have = true, want
+			w.asked, w.registered, w.have = true, err == nil, want
 			s.mu.Unlock()
 		}
 	})

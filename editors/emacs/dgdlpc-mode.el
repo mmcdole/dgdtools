@@ -81,6 +81,14 @@ the dialect off."
   :type 'boolean
   :safe #'booleanp)
 
+(defcustom dgdlpc-watch-files (not (eq system-type 'darwin))
+  "Non-nil means Eglot watches the lib for changes made outside Emacs.
+Eglot watches every directory of the lib.  On macOS each one takes a
+file descriptor, and a large lib uses up all that Emacs has, so this
+is nil there by default.  When nil, `eglot-reconnect' makes the
+server read the files again.  It takes effect when a server starts."
+  :type 'boolean)
+
 ;;;; Words
 
 ;; Checked against editors/common/dgdlpc.json by go test ./editors: the
@@ -483,6 +491,18 @@ the lib's dgdtools.yml.  For anything but Eglot this returns nil, and
 (with-eval-after-load 'eglot
   (add-to-list 'eglot-server-programs
                '((dgdlpc-mode :language-id "dgdlpc") "dgdtools" "lsp")))
+
+(declare-function eglot--major-modes "eglot" (server))
+
+(with-eval-after-load 'eglot
+  (cl-defmethod eglot-register-capability :around
+    (server (_method (eql 'workspace/didChangeWatchedFiles)) _id &rest _)
+    "Watch no files for the LPC server unless `dgdlpc-watch-files'."
+    (if (or dgdlpc-watch-files
+            (not (memq 'dgdlpc-mode (eglot--major-modes server))))
+        (cl-call-next-method)
+      ;; Accepted, not refused: a server may ask again when refused.
+      (list t "OK"))))
 
 ;;;; The mode
 

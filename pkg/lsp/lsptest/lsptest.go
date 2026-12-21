@@ -41,6 +41,9 @@ type Client struct {
 	// Settings answers workspace/configuration: what the section
 	// "dgdtools" is for the folder with the given URI; nil is null.
 	Settings func(folderURI string) any
+	// RefuseWatchers makes the client answer client/registerCapability
+	// with an error. Set it before Initialize.
+	RefuseWatchers bool
 
 	mu       sync.Mutex
 	received []Message
@@ -132,6 +135,9 @@ func (c *Client) handle(_ context.Context, _ *jsonrpc2.Conn, req *jsonrpc2.Reque
 		}
 		return out, nil
 	case "client/registerCapability":
+		if c.RefuseWatchers {
+			return nil, &jsonrpc2.Error{Code: jsonrpc2.CodeInternalError, Message: "no file descriptor left"}
+		}
 		var p lsp.RegistrationParams
 		if err := json.Unmarshal(params, &p); err != nil {
 			return nil, err

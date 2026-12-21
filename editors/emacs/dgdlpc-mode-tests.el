@@ -22,6 +22,7 @@
 (require 'dgdlpc-mode)
 (require 'project)
 
+(declare-function eglot-register-capability "eglot")
 (defvar eglot-lsp-context)
 (defvar eglot-server-programs)
 
@@ -268,6 +269,24 @@ buffers opened in it are killed after."
         (let ((eglot-lsp-context t))
           (should (equal (project-root (project-current))
                          (expand-file-name "listed/" dir))))))))
+
+(ert-deftest dgdlpc-eglot-watch ()
+  "Watching is accepted but not done for LPC when `dgdlpc-watch-files' is nil."
+  (require 'eglot)
+  (let ((modes '(dgdlpc-mode)))
+    (cl-letf (((symbol-function 'eglot--major-modes) (lambda (_) modes)))
+      (cl-flet ((register ()
+                  (eglot-register-capability
+                   'no-server 'workspace/didChangeWatchedFiles "id"
+                   :watchers [])))
+        (let ((dgdlpc-watch-files nil))
+          (should (equal (register) '(t "OK")))
+          ;; Eglot's own method, which fails on what is no server.
+          (setq modes '(c-mode))
+          (should-error (register)))
+        (setq modes '(dgdlpc-mode))
+        (let ((dgdlpc-watch-files t))
+          (should-error (register)))))))
 
 ;;;; Autoloads
 

@@ -82,7 +82,7 @@ or claim the `.c` and `.h` files of a directory tree in its `.dir-locals.el`:
 - **Comments:** `M-;` and `comment-region` write `/* */`, the form every driver compiles; `//` is a comment where the dialect has it.
 - **Indentation:** Tuned to match `dgdtools format`, including nested array and mapping literals, `case` labels at the level of their `switch`, and continued statements. Two shapes are left for `dgdtools format` to settle: an element of a literal continued over several lines, and nested `if` statements without braces. `indent-tabs-mode` follows your own setting; with `editorconfig-mode` (built in since Emacs 30), `.editorconfig` sets both it and the offset.
 
-Variables can be set globally, and all but `dgdlpc-roots` per lib in `.dir-locals.el`:
+Variables can be set globally, and all but `dgdlpc-roots` and `dgdlpc-watch-files` per lib in `.dir-locals.el`:
 
 | Variable | Default | Description |
 |---|---|---|
@@ -90,6 +90,7 @@ Variables can be set globally, and all but `dgdlpc-roots` per lib in `.dir-local
 | `dgdlpc-indent-offset` | `4` | Columns per indentation level |
 | `dgdlpc-slash-slash` | `t` | Treat `//` as a line comment (`t`) or as two `/` operators (`nil`) |
 | `dgdlpc-closures` | `nil` | Highlight `function` as a type keyword (`t`) when DGD `CLOSURES` is enabled |
+| `dgdlpc-watch-files` | `t`, `nil` on macOS | Let Eglot watch the lib for [external changes](#external-file-changes) |
 
 For example, for a lib whose `dgdtools.yml` turns `dialect.slash_slash` off:
 
@@ -139,7 +140,13 @@ List the checkout in `dgdlpc-roots`, and pass the profile and lib path in the ch
 
 ### External file changes
 
-The server asks the client to watch the lib's files, and Eglot does (through `file-notify`), so changes made outside Emacs (a `git pull`, `dgdtools rename --write`) reach it. Where file notification is not available, open the changed file or restart the server with `M-x eglot-reconnect`.
+The server asks the client to watch the lib's files, and Eglot does (through `file-notify`), so changes made outside Emacs (a `git pull`, `dgdtools rename --write`) reach it.
+
+Not on macOS by default: there each watched directory takes a file descriptor, and a large lib uses up all that Emacs has ("File watching not possible, no file descriptor left"). After changes outside Emacs, restart the server with `M-x eglot-reconnect`. For a small lib, turn watching on before the server starts:
+
+```elisp
+(setq dgdlpc-watch-files t)
+```
 
 ## Language server with lsp-mode
 

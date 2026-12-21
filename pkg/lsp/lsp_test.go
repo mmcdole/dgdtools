@@ -418,6 +418,27 @@ func TestWatchedFiles(t *testing.T) {
 	assert.NotEmpty(t, check("obj/a.c", "not in the baseline"))
 }
 
+// A client that cannot watch the files (Emacs out of file descriptors) is
+// not asked for the same again after every lint.
+func TestWatchersRefused(t *testing.T) {
+	dir := tree(t, lib())
+	path := filepath.Join(dir, "obj/a.c")
+	c := start(t)
+	c.RefuseWatchers = true
+	c.Initialize(lsptest.Capabilities{}, dir)
+	c.Open(path, lib()["obj/a.c"])
+	published(t, c, path)
+	c.Idle()
+	asked := len(c.Received("client/registerCapability"))
+	require.NotZero(t, asked)
+	for i := range 3 {
+		c.Change(path, lsptest.Edit{Text: fmt.Sprintf("int v%d;\n", i)})
+		published(t, c, path)
+		c.Idle()
+	}
+	assert.Len(t, c.Received("client/registerCapability"), asked, "not asked again")
+}
+
 // However fast the changes come, what is published is of the text it
 // says it is of, and the last word is of the last text; while they come
 // faster than the server waits, nothing is linted at all.

@@ -157,7 +157,7 @@ form; `lsptest` runs a rich and a plain client over every feature.
   each project's `Project.Inputs()` and `Linter.BaselinePath()` that the
   patterns miss (outside every folder, or an extended config, the driver
   configuration), as relative patterns where supported. It is registered
-  again when that set changes. Every event goes to `DiskChanged`, a
+  again when that set changes, and not before then if the client refused. Every event goes to `DiskChanged`, a
   directory as the directory; the open documents in `Affected.Files` (all
   of them on `Affected.All`) are linted again.
 - **A linked folder by its real path.** An editor that resolves links
